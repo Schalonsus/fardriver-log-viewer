@@ -5,7 +5,7 @@ Gedacht für Logs, die in der App wegen ihrer Größe (> ca. 10.000 Messwerte) n
 
 ## Benutzung
 
-1. Seite öffnen https://schalonsus.github.io/fardriver-log-viewer/ (oder `index.html` lokal im Browser öffnen).
+1. Seite öffnen (oder `index.html` lokal im Browser öffnen).
 2. Logdatei(en) auswählen oder auf die Seite ziehen. Mehrere Dateien gleichzeitig sind möglich.
 
 Alles läuft lokal im Browser. Die Logs werden nicht hochgeladen. Nur die Kartenkacheln werden von Esri / OpenTopoMap geladen.
@@ -20,6 +20,7 @@ Danach taucht **Fardriver Log-Viewer** im Teilen-Menü anderer Apps auf: In Wort
 - Kennzahlen (Max-Werte, Energie, Rekuperation, Strecke, Wh/km), gelten für den gewählten Zoom-Bereich
 - Alle veränderlichen Kanäle einzeln ein-/ausblendbar, jeder mit eigenem Diagramm
 - Zoomen und Verschieben: Übersichtsleiste, Box-Zoom, Pinch-Zoom am Handy, Strg+Mausrad
+- Deutsch / Englisch umschaltbar (oben rechts; Standard nach Browsersprache)
 - Synchrones Fadenkreuz in allen Diagrammen und auf der Karte
 - GPS-Strecke auf Karte (Straße, Topo, Satellit, Grau), einfärbbar nach beliebigem Wert
 
