@@ -23,7 +23,8 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var
 label.load{margin-left:auto;border:1px dashed var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;color:var(--ink2);font-size:14px}
 label.load input{display:none}
 h2{font-size:14px;margin:6px 0 8px;color:var(--ink2);font-weight:600}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:12px}
+.tiles{margin-bottom:12px}.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:6px}
+.sec{font-size:12px;color:var(--ink2);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin:12px 0 6px}
 .tile{background:var(--panel);border:1px solid var(--grid);border-radius:10px;padding:8px 12px}
 .tile b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
 .tile small{display:block;font-size:11px;color:var(--ink2);margin-top:1px}
@@ -187,31 +188,43 @@ function renderStats(){
  const mov=i=>c.rpm?c.rpm[i]>50:(c.speed?c.speed[i]>1:true);
  for(let i=Math.max(1,i0+1);i<=i1;i++){const dt=d.t[i]-d.t[i-1];if(c.power){const p=c.power[i];e+=p*dt/3600;if(p<0)reg-=p*dt/3600}if(c.bms_power)eB-=c.bms_power[i]*dt/3600;if(c.speed)dist+=c.speed[i]*dt/3600;if(c.gps_speed)gdist+=c.gps_speed[i]*dt/3600;
   const mv=mov(i);T0+=dt;if(mv)T1+=dt;AK.forEach(k=>{const v=c[k][i];if(isFinite(v)){S[k].a+=v*dt;if(mv)S[k].m+=v*dt}})}
- const tl=[],add=(l,v,sub)=>{if(v!==null&&v!==undefined&&!(typeof v==="string"&&v.startsWith("null")))tl.push([l,v,sub])};
- const avg=(l,k,u,dec,sc=1)=>{if(!S[k]||T0<=0)return;add(l,(S[k].a/T0*sc).toFixed(dec)+" "+u,T1>0?"in Fahrt: "+(S[k].m/T1*sc).toFixed(dec)+" "+u:null)};
+ const secs=[];let cs=null;const sec=n=>{cs={n,t:[]};secs.push(cs)};
+ const add=(l,v,sub)=>{if(v!==null&&v!==undefined)cs.t.push([l,v,sub])};
  const f=(v,u,dec=0)=>v===null?null:v.toFixed(dec)+" "+u;
+ const avg=(l,k,u,dec,sc=1)=>{if(!S[k]||T0<=0)return;add(l,(S[k].a/T0*sc).toFixed(dec)+" "+u,T1>0?"in Fahrt: "+(S[k].m/T1*sc).toFixed(dec)+" "+u:null)};
+ sec("Fahrt");
  add("Dauer",fmtT(d.t[i1]-d.t[i0])+" min");
- add("Max. Geschw. (Controller)",f(mx("speed"),"km/h"));if(d.gpsOK)add("Max. Geschw. (GPS)",f(mx("gps_speed"),"km/h"));
- add("Max. Leistung",c.power?(mx("power")/1000).toFixed(1)+" kW":null);add("Max. Batteriestrom",f(mx("current"),"A"));add("Max. Phasenstrom",f(mx("phaseA"),"A"));
- add("Min. Spannung (Controller)",f(mn("voltage"),"V",1));add("Ladestand (Controller)",c.soc?c.soc[i0].toFixed(0)+" → "+c.soc[i1].toFixed(0)+" %":null);
- add("Max. Motortemp.",f(mx("motorTemp"),"°C"));add("Max. Reglertemp.",f(mx("ctrlTemp"),"°C"));
  if(c.rpm||c.speed)add("Zeit in Bewegung",fmtT(T1)+" min",T0>0?Math.round(T1/T0*100)+" % der Dauer":null);
- avg("Ø Geschw. (Controller)","speed","km/h",1);if(d.gpsOK)avg("Ø Geschw. (GPS)","gps_speed","km/h",1);
- avg("Ø Drehzahl","rpm","U/min",0);avg("Ø Gas","throttle","%",1);avg("Ø Batteriestrom","current","A",1);avg("Ø Phasenstrom A","phaseA","A",1);
- avg("Ø Leistung","power","kW",2,.001);avg("Ø BMS-Strom","bms_current","A",1);
- if(c.power){add("Energie netto",(e/1000).toFixed(3)+" kWh");add("Rekuperiert",(reg/1000).toFixed(3)+" kWh")}
- if(c.speed)add("Strecke (Controller)",dist.toFixed(2)+" km");
- if(c.gps_speed&&d.gpsOK){add("Strecke (GPS)",gdist.toFixed(2)+" km");if(c.power&&gdist>.2)add("Verbrauch (GPS)",(e/gdist).toFixed(0)+" Wh/km","Controller-Energie ÷ GPS-Strecke")}
- if(c.power&&dist>.2)add("Verbrauch (Controller-Strecke)",(e/dist).toFixed(0)+" Wh/km","Strecke aus Controller-Geschw.")
- if(c.bms_power){add("Energie netto (BMS)",(eB/1000).toFixed(3)+" kWh");const bd=d.gpsOK?gdist:dist;if(bd>.2)add("Verbrauch (BMS)",(eB/bd).toFixed(0)+" Wh/km",d.gpsOK?"BMS-Energie ÷ GPS-Strecke":"BMS-Energie ÷ Controller-Strecke")}
- if(c.bms_cellMin){const m=mn("bms_cellMin");let wi=i0;for(let i=i0;i<=i1;i++)if(c.bms_cellMin[i]===m){wi=i;break}add("BMS min. Zellspannung",m.toFixed(3)+" V (Zelle "+c.bms_cellWeak[wi]+")")}
- if(c.bms_cellDelta)add("BMS max. Zelldifferenz",mx("bms_cellDelta").toFixed(0)+" mV");
- if(c.bms_current)add("BMS max. Strom",Math.max(Math.abs(mn("bms_current")),Math.abs(mx("bms_current"))).toFixed(0)+" A");
- if(c.bms_voltage)add("BMS min. Spannung",mn("bms_voltage").toFixed(1)+" V");
- if(c.bms_soc)add("BMS Ladestand",c.bms_soc[i0].toFixed(0)+" → "+c.bms_soc[i1].toFixed(0)+" %");
- if(c.bms_remainCap)add("BMS Restkapazität",c.bms_remainCap[i0].toFixed(1)+" → "+c.bms_remainCap[i1].toFixed(1)+" Ah");
  add("Messpunkte",(i1-i0+1).toLocaleString("de-DE"));
- $("tiles").innerHTML=tl.map(([l,v,sb])=>`<div class="tile"><span>${l}</span><b>${v}</b>${sb?`<small>${sb}</small>`:""}</div>`).join("");
+ sec("Geschwindigkeit & Strecke");
+ add("Max. Geschw. (Controller)",f(mx("speed"),"km/h"));if(d.gpsOK)add("Max. Geschw. (GPS)",f(mx("gps_speed"),"km/h"));
+ avg("Ø Geschw. (Controller)","speed","km/h",1);if(d.gpsOK)avg("Ø Geschw. (GPS)","gps_speed","km/h",1);
+ if(c.speed)add("Strecke (Controller)",dist.toFixed(2)+" km");
+ if(c.gps_speed&&d.gpsOK)add("Strecke (GPS)",gdist.toFixed(2)+" km");
+ sec("Antrieb");
+ add("Max. Drehzahl",f(mx("rpm"),"U/min"));avg("Ø Drehzahl","rpm","U/min",0);
+ add("Max. Leistung",c.power?(mx("power")/1000).toFixed(1)+" kW":null);avg("Ø Leistung","power","kW",2,.001);
+ add("Max. Batteriestrom",f(mx("current"),"A"));avg("Ø Batteriestrom","current","A",1);
+ add("Max. Phasenstrom",f(mx("phaseA"),"A"));avg("Ø Phasenstrom A","phaseA","A",1);
+ avg("Ø Gas","throttle","%",1);
+ sec("Energie & Verbrauch");
+ if(c.power){add("Energie netto",(e/1000).toFixed(3)+" kWh");add("Rekuperiert",(reg/1000).toFixed(3)+" kWh")}
+ if(c.gps_speed&&d.gpsOK&&c.power&&gdist>.2)add("Verbrauch (GPS)",(e/gdist).toFixed(0)+" Wh/km","Controller-Energie ÷ GPS-Strecke");
+ if(c.power&&dist>.2)add("Verbrauch (Controller-Strecke)",(e/dist).toFixed(0)+" Wh/km","Strecke aus Controller-Geschw.");
+ if(c.bms_power){add("Energie netto (BMS)",(eB/1000).toFixed(3)+" kWh");const bd=d.gpsOK?gdist:dist;if(bd>.2)add("Verbrauch (BMS)",(eB/bd).toFixed(0)+" Wh/km",d.gpsOK?"BMS-Energie ÷ GPS-Strecke":"BMS-Energie ÷ Controller-Strecke")}
+ sec("Akku laut Controller");
+ add("Min. Spannung",f(mn("voltage"),"V",1));add("Ladestand",c.soc?c.soc[i0].toFixed(0)+" → "+c.soc[i1].toFixed(0)+" %":null);
+ sec("Temperaturen");
+ add("Max. Motortemp.",f(mx("motorTemp"),"°C"));add("Max. Reglertemp.",f(mx("ctrlTemp"),"°C"));
+ sec("BMS");
+ if(c.bms_cellMin){const m=mn("bms_cellMin");let wi=i0;for(let i=i0;i<=i1;i++)if(c.bms_cellMin[i]===m){wi=i;break}add("Min. Zellspannung",m.toFixed(3)+" V","Zelle "+c.bms_cellWeak[wi])}
+ if(c.bms_cellDelta)add("Max. Zelldifferenz",mx("bms_cellDelta").toFixed(0)+" mV");
+ if(c.bms_current)add("Max. Strom",Math.max(Math.abs(mn("bms_current")),Math.abs(mx("bms_current"))).toFixed(0)+" A");
+ avg("Ø Strom","bms_current","A",1);
+ if(c.bms_voltage)add("Min. Spannung",mn("bms_voltage").toFixed(1)+" V");
+ if(c.bms_soc)add("Ladestand",c.bms_soc[i0].toFixed(0)+" → "+c.bms_soc[i1].toFixed(0)+" %");
+ if(c.bms_remainCap)add("Restkapazität",c.bms_remainCap[i0].toFixed(1)+" → "+c.bms_remainCap[i1].toFixed(1)+" Ah");
+ $("tiles").innerHTML=secs.filter(x=>x.t.length).map(x=>`<div class="sec">${x.n}</div><div class="tg">${x.t.map(([l,v,sb])=>`<div class="tile"><span>${l}</span><b>${v}</b>${sb?`<small>${sb}</small>`:""}</div>`).join("")}</div>`).join("");
  $("tilesH").textContent=view?"Kennzahlen – gewählter Bereich":"Kennzahlen – ganze Fahrt"}
 
 /* ---------- Tabs / Chips ---------- */
