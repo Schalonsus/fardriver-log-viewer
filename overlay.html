@@ -131,6 +131,10 @@ a{color:#7ab4ff}
    <h3 data-t>Export</h3>
    <div class="fld"><span data-t>Bereich</span><div class="two"><input type="text" id="xIn"><input type="text" id="xOut"></div></div>
    <div class="row"><button class="mini" id="bIn" data-t>Start = jetzt</button><button class="mini" id="bOut" data-t>Ende = jetzt</button><button class="mini" id="bAll" data-t>Ganzes Video</button></div>
+   <div class="fld"><span data-t>Ausgabe</span><select id="xMode"><option value="v" data-t>Video + Overlay</option><option value="key" data-t>Nur Overlay (Chroma-Key)</option></select></div>
+   <div id="keyRow" style="display:none"><div class="fld"><span data-t>Key-Farbe</span><select id="xKey"><option value="#ff00ff" data-t>Magenta</option><option value="#0000ff" data-t>Blau</option><option value="#00ff00" data-t>Grün</option></select></div>
+   <div class="fld"><span data-t>Hintergrundplatten</span><select id="xPlate"><option value="solid" data-t>deckend</option><option value="none" data-t>aus</option></select></div>
+   <p class="hint" data-t>Das Overlay wird ohne Ton auf einfarbigem Hintergrund ausgegeben. Im Schnittprogramm (z. B. DaVinci Resolve, Premiere) über das Video legen und die Key-Farbe per Chroma-Key entfernen. Halbtransparente Platten gehen beim Keyen verloren, deshalb deckend oder aus. Magenta oder Blau nehmen, weil die Anzeigen viel Grün enthalten. Die Bitrate eher hoch wählen, damit die Kanten sauber bleiben.</p></div>
    <div class="fld"><span data-t>Auflösung</span><select id="xRes"></select></div>
    <div class="fld"><span data-t>Bitrate (Mbit/s)</span><input type="number" id="xBr" min="1" max="200" step="1"></div>
    <div class="fld"><span data-t>Ton</span><label class="st"><input type="checkbox" id="xAud" checked> <span data-t>Originalton übernehmen</span></label></div>
@@ -2117,7 +2121,7 @@ const EN={
 "Speichern wurde abgebrochen.":"Saving was cancelled.","Der Ausgabe-Speicher reicht für diese Dauer/Bitrate nicht (kein direktes Speichern verfügbar). Bitte Bereich kürzen oder Bitrate senken.":"Not enough memory for this duration/bitrate (direct saving is not available). Please shorten the range or lower the bitrate.",
 "Hinweis: Ton ({c}) wird nicht unterstützt und weggelassen.":"Note: audio ({c}) is not supported and will be omitted.",
 "Layout konnte nicht gelesen werden.":"Layout could not be read.","Alle Anzeigen entfernen?":"Remove all widgets?","Skala":"Scale","Datei: ":"File: ","Standbild gespeichert.":"Still image saved.",
-"Zeit":"Time","Overlay":"Overlay","Encoder prüfen":"Check encoder","Karte":"Map","Verlauf":"History","Beschriftung (leer = automatisch)":"Label (empty = auto)","Anzeigetext":"Display text","Sekunde":"second"
+"Zeit":"Time","Overlay":"Overlay","Ausgabe":"Output","Video + Overlay":"Video + overlay","Nur Overlay (Chroma-Key)":"Overlay only (chroma key)","Key-Farbe":"Key color","Magenta":"Magenta","Blau":"Blue","Grün":"Green","Hintergrundplatten":"Background plates","deckend":"opaque","aus":"off","Das Overlay wird ohne Ton auf einfarbigem Hintergrund ausgegeben. Im Schnittprogramm (z. B. DaVinci Resolve, Premiere) über das Video legen und die Key-Farbe per Chroma-Key entfernen. Halbtransparente Platten gehen beim Keyen verloren, deshalb deckend oder aus. Magenta oder Blau nehmen, weil die Anzeigen viel Grün enthalten. Die Bitrate eher hoch wählen, damit die Kanten sauber bleiben.":"The overlay is rendered without audio on a solid-color background. In your editor (e.g. DaVinci Resolve, Premiere) place it over the video and remove the key color with a chroma key. Semi-transparent plates are lost when keying, so use opaque or off. Use magenta or blue, because the widgets contain a lot of green. Choose a rather high bitrate so edges stay clean.","Encoder prüfen":"Check encoder","Karte":"Map","Verlauf":"History","Beschriftung (leer = automatisch)":"Label (empty = auto)","Anzeigetext":"Display text","Sekunde":"second"
 };
 let LANG=localStorage.getItem("fdov_lang")||((navigator.language||"de").toLowerCase().startsWith("de")?"de":"en");
 const tx=s=>LANG==="en"&&EN[s]!==undefined?EN[s]:s;
@@ -2194,7 +2198,8 @@ const FONT="system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif",fnt=(px,
 const gr=f=>`hsl(${Math.round((1-clamp(f,0,1))*125)},88%,52%)`;
 function colOf(w,v){if(w.cm==="fixed"||!isFinite(v))return w.color||"#fff";const f=clamp((v-w.min)/((w.max-w.min)||1),0,1);return gr(w.cm==="rg"?1-f:f)}
 function rr(g,x,y,w,h,r){g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h)}
-function plate(g,x,y,w,h,wd){if(!(wd.bg>0))return;g.fillStyle=`rgba(8,10,14,${wd.bg/100})`;rr(g,x,y,w,h,Math.min(w,h)*.14);g.fill()}
+const KEY={on:false,plate:"solid"};
+function plate(g,x,y,w,h,wd){if(KEY.on){if(KEY.plate==="none"||!(wd.bg>0))return;g.fillStyle="#0b0e13"}else{if(!(wd.bg>0))return;g.fillStyle=`rgba(8,10,14,${wd.bg/100})`}rr(g,x,y,w,h,Math.min(w,h)*.14);g.fill()}
 function fit(g,s,px,maxW,wt=700){g.font=fnt(px,wt);const m=g.measureText(s).width;if(m>maxW&&m>0){px*=maxW/m;g.font=fnt(px,wt)}return px}
 function showVal(wd,v){const m=meta(wd.ch);if(!isFinite(v))return"–";if(m.f==="f:ms")return fmtMS(v);if(m.f==="f:hms")return fmtHMS(v);
  const x=v*m.sc;let dec=wd.dec;if(dec===null||dec===undefined||dec===""){let sp=(wd.min==null||wd.max==null)?(()=>{const r=rng(wd.ch);return r.max-r.min})():Math.abs(wd.max-wd.min);dec=sp>=60||Math.abs(x)>=100?0:sp>=6?1:2}return x.toFixed(dec).replace(/^-(0(\.0+)?)$/,"$1")}
@@ -2497,6 +2502,14 @@ let XABORT=false,XBUSY=false;
 $("bCancel").onclick=()=>{XABORT=true};
 $("bExp").onclick=()=>doExport().catch(e=>{console.error(e);fail(e)});
 function fail(e){XBUSY=false;$("bExp").disabled=false;$("bCancel").style.display="none";$("prog").style.display="none";setSt("xSt","");setSt("xErr",e&&e.message==="abort"?tx("Abgebrochen."):tx("Fehler: ")+(e&&e.message||e))}
+async function pickEnc(W,H,fps,br){let ecfg=null;
+ const codecs=(W*H>3840*2160*.9&&fps>35?["avc1.640034","avc1.640033","avc1.640032"]:W*H>2560*1440?["avc1.640033","avc1.640034","avc1.640032"]:["avc1.64002A","avc1.640032","avc1.640033","avc1.4D0028","avc1.4D401F"]);
+ const vars=[{latencyMode:"quality",bitrateMode:"variable"},{},{fr:Math.round(fps)},{fr:Math.round(fps),latencyMode:"quality",bitrateMode:"variable"}];
+ search:for(const hw of["prefer-hardware","prefer-software"])for(const codec of codecs)for(const v of vars){
+  const c={codec,width:W,height:H,bitrate:Math.round(br),framerate:v.fr||fps,hardwareAcceleration:hw,avc:{format:"avc"}};if(v.latencyMode)c.latencyMode=v.latencyMode;if(v.bitrateMode)c.bitrateMode=v.bitrateMode;
+  try{if((await VideoEncoder.isConfigSupported(c)).supported){ecfg=c;break search}}catch(e){}}
+ if(!ecfg)throw new Error(tx("Der Browser kann H.264 in dieser Größe nicht kodieren. Bitte niedrigere Auflösung wählen."));
+ return ecfg}
 async function doExport(){
  setSt("xErr","");setSt("xSt","");
  if(!window.VideoDecoder||!window.VideoEncoder||!window.OffscreenCanvas){setSt("xErr",tx("Dein Browser kann das nicht: Der Export braucht WebCodecs (Chrome oder Edge am Computer)."));return}
@@ -2504,24 +2517,33 @@ async function doExport(){
  const tIn=TIN,tOut=Math.min(TOUT||VID.dur,VID.dur);if(!(tOut-tIn>.2)){setSt("xErr",tx("Ungültiger Bereich."));return}
  const sc=parseFloat($("xRes").value)||1,W=Math.round(VID.W*sc/2)*2,H=Math.round(VID.H*sc/2)*2,br=clamp(parseFloat($("xBr").value)||20,1,200)*1e6,wantAudio=$("xAud").checked;
  /* Zieldatei zuerst (braucht Klick-Geste) */
- let target,ws=null,useFS=!!window.showSaveFilePicker;const name=VID.file.name.replace(/\.\w+$/,"")+"_overlay.mp4";
+ let target,ws=null,useFS=!!window.showSaveFilePicker;const KEYM=$("xMode").value==="key",name=VID.file.name.replace(/\.\w+$/,"")+(KEYM?"_overlay_key.mp4":"_overlay.mp4");
  if(useFS){try{const fh=await showSaveFilePicker({suggestedName:name,types:[{description:"MP4",accept:{"video/mp4":[".mp4"]}}]});ws=await fh.createWritable();target=new Mp4Muxer.FileSystemWritableFileStreamTarget(ws)}catch(e){if(e&&e.name==="AbortError"){setSt("xErr",tx("Speichern wurde abgebrochen."));return}useFS=false}}
  if(!useFS){const est=(br+192e3)*(tOut-tIn)/8;if(est>1.6e9){setSt("xErr",tx("Der Ausgabe-Speicher reicht für diese Dauer/Bitrate nicht (kein direktes Speichern verfügbar). Bitte Bereich kürzen oder Bitrate senken."));return}target=new Mp4Muxer.ArrayBufferTarget()}
  XBUSY=true;XABORT=false;$("bExp").disabled=true;$("bCancel").style.display="";$("prog").style.display="";$("prog").value=0;setSt("xSt",tx("Export läuft …"));vid.pause();
  const{mp4,info}=await openMp4(VID.file);const vt_=info.videoTracks[0],at_=info.audioTracks[0];if(!vt_)throw new Error(tx("Keine Videospur gefunden."));
+
+ if(KEYM){const fps=VID.fps||30,ecfg=await pickEnc(W,H,fps,br),encInfo=(ecfg.hardwareAcceleration==="prefer-hardware"?"GPU":"CPU")+" "+ecfg.codec;
+  const muxer=new Mp4Muxer.Muxer({target,video:{codec:"avc",width:W,height:H},fastStart:useFS?false:"in-memory",firstTimestampBehavior:"offset"});
+  let encErr=null;const enc=new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m),error:e=>encErr=e});enc.configure(ecfg);
+  const cv=new OffscreenCanvas(W,H),g=cv.getContext("2d",{alpha:false}),N=Math.round((tOut-tIn)*fps),gop=Math.round(fps*2),t0=performance.now(),kc=$("xKey").value;let lp=0;
+  KEY.on=true;KEY.plate=$("xPlate").value;
+  try{for(let k=0;k<N&&!XABORT;k++){if(encErr)throw encErr;while(enc.encodeQueueSize>10&&!XABORT)await sleep(1);
+    g.fillStyle=kc;g.fillRect(0,0,W,H);if(LOG)renderOverlay(g,W,H,tIn+k/fps+OFF,false);
+    const vf=new VideoFrame(cv,{timestamp:Math.round(k*1e6/fps),duration:Math.round(1e6/fps)});enc.encode(vf,{keyFrame:k%gop===0});vf.close();
+    const now=performance.now();if(now-lp>200){lp=now;const f=(k+1)/N,el=(now-t0)/1000;$("prog").value=f;setSt("xSt",`${tx("Bild ")}${k+1} · ${Math.round(f*100)} % · ${((k+1)/Math.max(el,.01)).toFixed(1)} fps · ${encInfo}${f>.02?" · "+tx("Verbleibend ca. ")+fmtMS(el/f-el):""}`);await sleep(0)}}}
+  finally{KEY.on=false}
+  if(XABORT){try{enc.close()}catch(e){}if(ws)try{await ws.abort()}catch(e){}throw new Error("abort")}
+  await enc.flush();if(encErr)throw encErr;muxer.finalize();
+  if(ws)await ws.close();else dl(new Blob([target.buffer],{type:"video/mp4"}),name);
+  XBUSY=false;$("bExp").disabled=false;$("bCancel").style.display="none";$("prog").value=1;setSt("xSt",tx("Fertig! ")+`${N} ${tx("Bild ").trim().toLowerCase()} · ${fmtMS((performance.now()-t0)/1000)} min`);return}
  /* Decoder prüfen */
  const dcfg={codec:vt_.codec,codedWidth:vt_.video.width,codedHeight:vt_.video.height,description:descOf(mp4,vt_.id)||undefined};
  let ok=false;try{const c2={...dcfg,hardwareAcceleration:"prefer-hardware"};if((await VideoDecoder.isConfigSupported(c2)).supported){Object.assign(dcfg,c2);ok=true}}catch(e){}
  if(!ok)try{ok=(await VideoDecoder.isConfigSupported(dcfg)).supported}catch(e){}
  if(!ok)throw new Error(tx("Das Videoformat ({c}) kann dieser Browser nicht dekodieren. Bei der Osmo Action 3: Einstellungen → Videoformat H.264.").replace("{c}",vt_.codec));
  /* Encoder wählen */
- const fps=VID.fps||30;let ecfg=null;
- const codecs=(W*H>3840*2160*.9&&fps>35?["avc1.640034","avc1.640033","avc1.640032"]:W*H>2560*1440?["avc1.640033","avc1.640034","avc1.640032"]:["avc1.64002A","avc1.640032","avc1.640033","avc1.4D0028","avc1.4D401F"]);
- const vars=[{latencyMode:"quality",bitrateMode:"variable"},{},{fr:Math.round(fps)},{fr:Math.round(fps),latencyMode:"quality",bitrateMode:"variable"}];
- search:for(const hw of["prefer-hardware","prefer-software"])for(const codec of codecs)for(const v of vars){
-  const c={codec,width:W,height:H,bitrate:Math.round(br),framerate:v.fr||fps,hardwareAcceleration:hw,avc:{format:"avc"}};if(v.latencyMode)c.latencyMode=v.latencyMode;if(v.bitrateMode)c.bitrateMode=v.bitrateMode;
-  try{if((await VideoEncoder.isConfigSupported(c)).supported){ecfg=c;break search}}catch(e){}}
- if(!ecfg)throw new Error(tx("Der Browser kann H.264 in dieser Größe nicht kodieren. Bitte niedrigere Auflösung wählen."));
+ const fps=VID.fps||30;const ecfg=await pickEnc(W,H,fps,br);
  /* Audio */
  let audio=false,asc=null;if(wantAudio&&at_){asc=ascOf(mp4,at_.id);if(/^mp4a\.40/.test(at_.codec)&&asc)audio=true;else setSt("xSt",tx("Hinweis: Ton ({c}) wird nicht unterstützt und weggelassen.").replace("{c}",at_.codec))}
  const muxer=new Mp4Muxer.Muxer({target,video:{codec:"avc",width:W,height:H},audio:audio?{codec:"aac",numberOfChannels:at_.audio.channel_count,sampleRate:at_.audio.sample_rate}:undefined,fastStart:useFS?false:"in-memory",firstTimestampBehavior:"cross-track-offset"});
@@ -2569,6 +2591,7 @@ $("bEnc").onclick=async()=>{const o=$("encOut");if(!window.VideoEncoder){o.textC
  for(const[w,h]of sizes){for(const hw of["prefer-hardware","prefer-software"]){let best="";for(const codec of["avc1.640034","avc1.640033","avc1.64002A","avc1.4D0028"]){try{const r=await VideoEncoder.isConfigSupported({codec,width:w,height:h,bitrate:30e6,framerate:Math.round(VID.fps||30),hardwareAcceleration:hw,avc:{format:"avc"}});if(r.supported){best=codec;break}}catch(e){}}
   L.push(`${w}×${h} · ${hw==="prefer-hardware"?"GPU":"CPU"}: ${best?"✓ "+best:"✗"}`)}}
  o.textContent=L.join("\n")};
+$("xMode").onchange=()=>{const k=$("xMode").value==="key";$("keyRow").style.display=k?"":"none";$("xAud").disabled=k};
 /* ================= Start ================= */
 $("bHelp").onclick=()=>$("pop").classList.add("on");$("bHelpX").onclick=()=>$("pop").classList.remove("on");$("pop").onclick=e=>{if(e.target===$("pop"))$("pop").classList.remove("on")};
 $("lang").onchange=e=>{LANG=e.target.value;localStorage.setItem("fdov_lang",LANG);i18n();$("addType").innerHTML=TYPES.map(t=>`<option value="${t[0]}">${tx(t[1])}</option>`).join("");$("preset").innerHTML=PRESETS.map(p=>`<option value="${p[0]}">${tx(p[1])}</option>`).join("");if(VID.url)buildRes();buildList();buildInsp();draw()};
