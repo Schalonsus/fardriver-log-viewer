@@ -2515,7 +2515,7 @@ async function doExport(){
  if(!ecfg)throw new Error(tx("Der Browser kann H.264 in dieser Größe nicht kodieren. Bitte niedrigere Auflösung wählen."));
  /* Audio */
  let audio=false,asc=null;if(wantAudio&&at_){asc=ascOf(mp4,at_.id);if(/^mp4a\.40/.test(at_.codec)&&asc)audio=true;else setSt("xSt",tx("Hinweis: Ton ({c}) wird nicht unterstützt und weggelassen.").replace("{c}",at_.codec))}
- const muxer=new Mp4Muxer.Muxer({target,video:{codec:"avc",width:W,height:H,frameRate:fps},audio:audio?{codec:"aac",numberOfChannels:at_.audio.channel_count,sampleRate:at_.audio.sample_rate}:undefined,fastStart:useFS?false:"in-memory",firstTimestampBehavior:"cross-track-offset"});
+ const muxer=new Mp4Muxer.Muxer({target,video:{codec:"avc",width:W,height:H},audio:audio?{codec:"aac",numberOfChannels:at_.audio.channel_count,sampleRate:at_.audio.sample_rate}:undefined,fastStart:useFS?false:"in-memory",firstTimestampBehavior:"cross-track-offset"});
  const cv=new OffscreenCanvas(W,H),g=cv.getContext("2d",{alpha:false});
  let nOut=0,lastTs=0,encErr=null,decErr=null;const t0=performance.now(),gop=Math.round(fps*2),tinUs=tIn*1e6,toutUs=tOut*1e6;
  const enc=new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m),error:e=>encErr=e});enc.configure(ecfg);
