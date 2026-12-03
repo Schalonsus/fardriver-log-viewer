@@ -135,7 +135,8 @@ a{color:#7ab4ff}
    <div class="fld"><span data-t>Bitrate (Mbit/s)</span><input type="number" id="xBr" min="1" max="200" step="1"></div>
    <div class="fld"><span data-t>Ton</span><label class="st"><input type="checkbox" id="xAud" checked> <span data-t>Originalton übernehmen</span></label></div>
    <div class="row" style="margin-top:8px"><button class="pri" id="bExp" data-t>Video mit Overlay exportieren</button><button id="bCancel" style="display:none" data-t>Abbrechen</button></div>
-   <div class="row" style="margin-top:6px"><button class="mini" id="bSnap" data-t>Standbild (PNG) speichern</button></div>
+   <div class="row" style="margin-top:6px"><button class="mini" id="bSnap" data-t>Standbild (PNG) speichern</button><button class="mini" id="bEnc" data-t>Encoder prüfen</button></div>
+   <pre class="hint" id="encOut" style="white-space:pre-wrap;margin:6px 0 0"></pre>
    <progress id="prog" value="0" max="1" style="display:none;margin-top:8px"></progress>
    <div class="st" id="xSt"></div>
    <div class="err" id="xErr"></div>
@@ -2116,7 +2117,7 @@ const EN={
 "Speichern wurde abgebrochen.":"Saving was cancelled.","Der Ausgabe-Speicher reicht für diese Dauer/Bitrate nicht (kein direktes Speichern verfügbar). Bitte Bereich kürzen oder Bitrate senken.":"Not enough memory for this duration/bitrate (direct saving is not available). Please shorten the range or lower the bitrate.",
 "Hinweis: Ton ({c}) wird nicht unterstützt und weggelassen.":"Note: audio ({c}) is not supported and will be omitted.",
 "Layout konnte nicht gelesen werden.":"Layout could not be read.","Alle Anzeigen entfernen?":"Remove all widgets?","Skala":"Scale","Datei: ":"File: ","Standbild gespeichert.":"Still image saved.",
-"Zeit":"Time","Overlay":"Overlay","Karte":"Map","Verlauf":"History","Beschriftung (leer = automatisch)":"Label (empty = auto)","Anzeigetext":"Display text","Sekunde":"second"
+"Zeit":"Time","Overlay":"Overlay","Encoder prüfen":"Check encoder","Karte":"Map","Verlauf":"History","Beschriftung (leer = automatisch)":"Label (empty = auto)","Anzeigetext":"Display text","Sekunde":"second"
 };
 let LANG=localStorage.getItem("fdov_lang")||((navigator.language||"de").toLowerCase().startsWith("de")?"de":"en");
 const tx=s=>LANG==="en"&&EN[s]!==undefined?EN[s]:s;
@@ -2563,6 +2564,11 @@ async function doExport(){
  setSt("xSt",tx("Fertig! ")+`${nOut} ${tx("Bild ").trim().toLowerCase()} · ${fmtMS((performance.now()-t0)/1000)} min`);
  doExport.result={frames:nOut,bytes:ws?null:target.buffer.byteLength}}
 
+$("bEnc").onclick=async()=>{const o=$("encOut");if(!window.VideoEncoder){o.textContent=tx("Dein Browser kann das nicht: Der Export braucht WebCodecs (Chrome oder Edge am Computer).");return}
+ o.textContent="…";const sizes=[[VID.W,VID.H],[2560,1440],[1920,1080]].filter((z,i,a)=>i===0||z[0]<a[0][0]),L=[];
+ for(const[w,h]of sizes){for(const hw of["prefer-hardware","prefer-software"]){let best="";for(const codec of["avc1.640034","avc1.640033","avc1.64002A","avc1.4D0028"]){try{const r=await VideoEncoder.isConfigSupported({codec,width:w,height:h,bitrate:30e6,framerate:Math.round(VID.fps||30),hardwareAcceleration:hw,avc:{format:"avc"}});if(r.supported){best=codec;break}}catch(e){}}
+  L.push(`${w}×${h} · ${hw==="prefer-hardware"?"GPU":"CPU"}: ${best?"✓ "+best:"✗"}`)}}
+ o.textContent=L.join("\n")};
 /* ================= Start ================= */
 $("bHelp").onclick=()=>$("pop").classList.add("on");$("bHelpX").onclick=()=>$("pop").classList.remove("on");$("pop").onclick=e=>{if(e.target===$("pop"))$("pop").classList.remove("on")};
 $("lang").onchange=e=>{LANG=e.target.value;localStorage.setItem("fdov_lang",LANG);i18n();$("addType").innerHTML=TYPES.map(t=>`<option value="${t[0]}">${tx(t[1])}</option>`).join("");$("preset").innerHTML=PRESETS.map(p=>`<option value="${p[0]}">${tx(p[1])}</option>`).join("");if(VID.url)buildRes();buildList();buildInsp();draw()};
