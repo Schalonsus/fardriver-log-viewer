@@ -2116,7 +2116,7 @@ const EN={
 "Speichern wurde abgebrochen.":"Saving was cancelled.","Der Ausgabe-Speicher reicht für diese Dauer/Bitrate nicht (kein direktes Speichern verfügbar). Bitte Bereich kürzen oder Bitrate senken.":"Not enough memory for this duration/bitrate (direct saving is not available). Please shorten the range or lower the bitrate.",
 "Hinweis: Ton ({c}) wird nicht unterstützt und weggelassen.":"Note: audio ({c}) is not supported and will be omitted.",
 "Layout konnte nicht gelesen werden.":"Layout could not be read.","Alle Anzeigen entfernen?":"Remove all widgets?","Skala":"Scale","Datei: ":"File: ","Standbild gespeichert.":"Still image saved.",
-"Zeit":"Time","Karte":"Map","Verlauf":"History","Beschriftung (leer = automatisch)":"Label (empty = auto)","Anzeigetext":"Display text","Sekunde":"second"
+"Zeit":"Time","Overlay":"Overlay","Karte":"Map","Verlauf":"History","Beschriftung (leer = automatisch)":"Label (empty = auto)","Anzeigetext":"Display text","Sekunde":"second"
 };
 let LANG=localStorage.getItem("fdov_lang")||((navigator.language||"de").toLowerCase().startsWith("de")?"de":"en");
 const tx=s=>LANG==="en"&&EN[s]!==undefined?EN[s]:s;
@@ -2225,8 +2225,9 @@ DRAW.gauge=(g,x,y,w,h,wd,lt)=>{plate(g,x,y,w,h,wd);const v=curVal(wd,lt),cx=x+w/
  const f=isFinite(v)?clamp((v-wd.min)/((wd.max-wd.min)||1),0,1):0,col=colOf(wd,v),needle=wd.style==="needle";
  const ra=R*.8,lw=needle?R*.05:R*.15;g.lineCap="butt";g.lineWidth=lw;
  g.strokeStyle="rgba(255,255,255,.17)";g.beginPath();g.arc(cx,cy,ra,A0,A0+SW);g.stroke();
- const N=needle?60:70;for(let i=0;i<N;i++){const p0=i/N;if(!needle&&p0>=f)break;g.strokeStyle=wd.cm==="fixed"?(wd.color||"#fff"):gr(wd.cm==="rg"?1-p0:p0);g.globalAlpha=needle?.9:1;
-  g.beginPath();g.arc(cx,cy,ra,A0+p0*SW,A0+Math.min((i+1)/N,needle?1:f)*SW+.012);g.stroke()}g.globalAlpha=1;
+ const endF=needle?1:f;if(endF>0){let sk;
+  if(wd.cm==="fixed"||!g.createConicGradient)sk=wd.color||"#fff";else{sk=g.createConicGradient(A0,cx,cy);const q=SW/(Math.PI*2);for(let k=0;k<=24;k++){const p=k/24;sk.addColorStop(p*q,gr(wd.cm==="rg"?1-p:p))}}
+  g.strokeStyle=sk;g.globalAlpha=needle?.9:1;g.beginPath();g.arc(cx,cy,ra,A0,A0+endF*SW);g.stroke();g.globalAlpha=1}
  const st=niceStep((wd.max-wd.min)/6);g.fillStyle=DIM;g.strokeStyle="rgba(255,255,255,.55)";g.lineWidth=Math.max(1,R*.018);g.textAlign="center";g.textBaseline="middle";g.font=fnt(R*.125,600);
  for(let tv=Math.ceil(wd.min/st-1e-9)*st;tv<=wd.max+1e-9;tv+=st){const p=(tv-wd.min)/(wd.max-wd.min),a=A0+p*SW,c=Math.cos(a),s=Math.sin(a);
   g.beginPath();g.moveTo(cx+c*R*.91,cy+s*R*.91);g.lineTo(cx+c*R*.99,cy+s*R*.99);g.stroke();
@@ -2271,14 +2272,18 @@ function routeData(){if(RT&&RT.log===LOG)return RT;const la=LOG.ch.gps_lat,lo=LO
  return RT={log:LOG,idx,lat0:(a+b)/2,lng0:(c+d)/2,kx:Math.cos((a+b)/2*Math.PI/180),rx:(d-c)*Math.cos((a+b)/2*Math.PI/180)||1e-6,ry:(b-a)||1e-6,cache:{}}}
 DRAW.route=(g,x,y,w,h,wd,lt)=>{plate(g,x,y,w,h,wd);const R=routeData();
  if(R.none){g.fillStyle=DIM;g.textAlign="center";g.textBaseline="middle";fit(g,tx("kein GPS"),h*.12,w*.8,600);g.fillText(tx("kein GPS"),x+w/2,y+h/2);return}
- const pad=Math.min(w,h)*.1,sc=Math.min((w-2*pad)/R.rx,(h-2*pad)/R.ry),la=LOG.ch.gps_lat,lo=LOG.ch.gps_lng;
- const P=(lat,lng)=>[x+w/2+(lng-R.lng0)*R.kx*sc,y+h/2-(lat-R.lat0)*sc];
- const lw=Math.max(1.5,Math.min(w,h)*.028);g.lineJoin="round";g.lineCap="round";g.lineWidth=lw;g.strokeStyle="rgba(255,255,255,.38)";g.beginPath();
- R.idx.forEach((i,q)=>{const[px,py]=P(la[i],lo[i]);q?g.lineTo(px,py):g.moveTo(px,py)});g.stroke();
- const cur=lowerIdx(LOG.t,lt),sp=LOG.ch[LOG.sk||"speed"];let n=0;while(n<R.idx.length&&R.idx[n]<=cur)n++;
- if(n>1){g.lineWidth=lw*1.25;if(wd.cm==="fixed"||!sp){g.strokeStyle=wd.color||"#4fa3ff";g.beginPath();for(let q=0;q<n;q++){const[px,py]=P(la[R.idx[q]],lo[R.idx[q]]);q?g.lineTo(px,py):g.moveTo(px,py)}g.stroke()}
-  else{let pp=P(la[R.idx[0]],lo[R.idx[0]]);for(let q=1;q<n;q++){const i=R.idx[q],pt=P(la[i],lo[i]);g.strokeStyle=gr(clamp((sp[i]-wd.min)/((wd.max-wd.min)||1),0,1));g.beginPath();g.moveTo(pp[0],pp[1]);g.lineTo(pt[0],pt[1]);g.stroke();pp=pt}}}
- const cl=valAt("gps_lat",lt),cg=valAt("gps_lng",lt);if(isFinite(cl)&&isFinite(cg)){const[px,py]=P(cl,cg);g.fillStyle="#fff";g.strokeStyle="#1b6cf0";g.lineWidth=lw*.9;g.beginPath();g.arc(px,py,lw*1.9,0,7);g.fill();g.stroke()}};
+ const pw=Math.max(2,Math.round(w)),ph=Math.max(2,Math.round(h)),pad=Math.min(pw,ph)*.1,sc=Math.min((pw-2*pad)/R.rx,(ph-2*pad)/R.ry),la=LOG.ch.gps_lat,lo=LOG.ch.gps_lng;
+ const P=(lat,lng)=>[pw/2+(lng-R.lng0)*R.kx*sc,ph/2-(lat-R.lat0)*sc],lw=Math.max(1.5,Math.min(pw,ph)*.028),sp=LOG.ch[LOG.sk||"speed"];
+ const cur=lowerIdx(LOG.t,lt);let n=0;{let lo2=0,hi2=R.idx.length;while(lo2<hi2){const m=(lo2+hi2)>>1;R.idx[m]<=cur?lo2=m+1:hi2=m}n=lo2}
+ const key=pw+"x"+ph+"|"+wd.cm+"|"+wd.color+"|"+wd.min+"|"+wd.max;let c=R.cache[wd.id];
+ if(!c||c.key!==key){c=R.cache[wd.id]={key,cv:document.createElement("canvas"),n:0};c.cv.width=pw;c.cv.height=ph}
+ const cg=c.cv.getContext("2d");cg.lineJoin="round";cg.lineCap="round";
+ if(n<c.n||c.n===0){cg.clearRect(0,0,pw,ph);cg.lineWidth=lw;cg.strokeStyle="rgba(255,255,255,.38)";cg.beginPath();
+  R.idx.forEach((i,q)=>{const[px,py]=P(la[i],lo[i]);q?cg.lineTo(px,py):cg.moveTo(px,py)});cg.stroke();c.n=1}
+ if(n>c.n){cg.lineWidth=lw*1.25;let pp=P(la[R.idx[c.n-1]],lo[R.idx[c.n-1]]);
+  for(let q=c.n;q<n;q++){const i=R.idx[q],pt=P(la[i],lo[i]);cg.strokeStyle=(wd.cm==="fixed"||!sp)?(wd.color||"#4fa3ff"):gr(clamp((sp[i]-wd.min)/((wd.max-wd.min)||1),0,1));cg.beginPath();cg.moveTo(pp[0],pp[1]);cg.lineTo(pt[0],pt[1]);cg.stroke();pp=pt}c.n=n}
+ g.drawImage(c.cv,x,y,w,h);
+ const cl=valAt("gps_lat",lt),cg2=valAt("gps_lng",lt);if(isFinite(cl)&&isFinite(cg2)){const pt=P(cl,cg2);g.fillStyle="#fff";g.strokeStyle="#1b6cf0";g.lineWidth=lw*.9;g.beginPath();g.arc(x+pt[0]*w/pw,y+pt[1]*h/ph,lw*1.9,0,7);g.fill();g.stroke()}};
 
 function renderOverlay(g,S,Hpx,lt,ed){
  for(const wd of WL){g.save();try{DRAW[wd.type](g,wd.x*S,wd.y*S,wd.w*S,wd.h*S,wd,lt)}catch(e){console.error(e)}g.restore()}
@@ -2505,21 +2510,24 @@ async function doExport(){
  const{mp4,info}=await openMp4(VID.file);const vt_=info.videoTracks[0],at_=info.audioTracks[0];if(!vt_)throw new Error(tx("Keine Videospur gefunden."));
  /* Decoder prüfen */
  const dcfg={codec:vt_.codec,codedWidth:vt_.video.width,codedHeight:vt_.video.height,description:descOf(mp4,vt_.id)||undefined};
- let ok=false;try{ok=(await VideoDecoder.isConfigSupported(dcfg)).supported}catch(e){}
+ let ok=false;try{const c2={...dcfg,hardwareAcceleration:"prefer-hardware"};if((await VideoDecoder.isConfigSupported(c2)).supported){Object.assign(dcfg,c2);ok=true}}catch(e){}
+ if(!ok)try{ok=(await VideoDecoder.isConfigSupported(dcfg)).supported}catch(e){}
  if(!ok)throw new Error(tx("Das Videoformat ({c}) kann dieser Browser nicht dekodieren. Bei der Osmo Action 3: Einstellungen → Videoformat H.264.").replace("{c}",vt_.codec));
  /* Encoder wählen */
  const fps=VID.fps||30;let ecfg=null;
- for(const codec of(W*H>3840*2160*.9&&fps>35?["avc1.640034","avc1.640033","avc1.640032"]:W*H>2560*1440?["avc1.640033","avc1.640034","avc1.640032"]:["avc1.64002A","avc1.640032","avc1.640033","avc1.4D0028","avc1.4D401F"])){
-  const c={codec,width:W,height:H,bitrate:Math.round(br),framerate:fps,latencyMode:"quality",bitrateMode:"variable",avc:{format:"avc"}};
-  for(const hw of["prefer-hardware","prefer-software"]){c.hardwareAcceleration=hw;try{if((await VideoEncoder.isConfigSupported(c)).supported){ecfg={...c};break}}catch(e){}}if(ecfg)break}
+ const codecs=(W*H>3840*2160*.9&&fps>35?["avc1.640034","avc1.640033","avc1.640032"]:W*H>2560*1440?["avc1.640033","avc1.640034","avc1.640032"]:["avc1.64002A","avc1.640032","avc1.640033","avc1.4D0028","avc1.4D401F"]);
+ const vars=[{latencyMode:"quality",bitrateMode:"variable"},{},{fr:Math.round(fps)},{fr:Math.round(fps),latencyMode:"quality",bitrateMode:"variable"}];
+ search:for(const hw of["prefer-hardware","prefer-software"])for(const codec of codecs)for(const v of vars){
+  const c={codec,width:W,height:H,bitrate:Math.round(br),framerate:v.fr||fps,hardwareAcceleration:hw,avc:{format:"avc"}};if(v.latencyMode)c.latencyMode=v.latencyMode;if(v.bitrateMode)c.bitrateMode=v.bitrateMode;
+  try{if((await VideoEncoder.isConfigSupported(c)).supported){ecfg=c;break search}}catch(e){}}
  if(!ecfg)throw new Error(tx("Der Browser kann H.264 in dieser Größe nicht kodieren. Bitte niedrigere Auflösung wählen."));
  /* Audio */
  let audio=false,asc=null;if(wantAudio&&at_){asc=ascOf(mp4,at_.id);if(/^mp4a\.40/.test(at_.codec)&&asc)audio=true;else setSt("xSt",tx("Hinweis: Ton ({c}) wird nicht unterstützt und weggelassen.").replace("{c}",at_.codec))}
  const muxer=new Mp4Muxer.Muxer({target,video:{codec:"avc",width:W,height:H},audio:audio?{codec:"aac",numberOfChannels:at_.audio.channel_count,sampleRate:at_.audio.sample_rate}:undefined,fastStart:useFS?false:"in-memory",firstTimestampBehavior:"cross-track-offset"});
  const cv=new OffscreenCanvas(W,H),g=cv.getContext("2d",{alpha:false});
- let nOut=0,lastTs=0,encErr=null,decErr=null;const t0=performance.now(),gop=Math.round(fps*2),tinUs=tIn*1e6,toutUs=tOut*1e6;
+ const encInfo=(ecfg.hardwareAcceleration==="prefer-hardware"?"GPU":"CPU")+" "+ecfg.codec;let tRend=0,nOut=0,lastTs=0,encErr=null,decErr=null;const t0=performance.now(),gop=Math.round(fps*2),tinUs=tIn*1e6,toutUs=tOut*1e6;
  const enc=new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m),error:e=>encErr=e});enc.configure(ecfg);
- const dec=new VideoDecoder({output:fr=>{try{const ts=fr.timestamp;if(ts>=tinUs-1&&ts<=toutUs){g.drawImage(fr,0,0,W,H);if(LOG)renderOverlay(g,W,H,ts/1e6+OFF,false);
+ const dec=new VideoDecoder({output:fr=>{try{const ts=fr.timestamp;if(ts>=tinUs-1&&ts<=toutUs){const r0=performance.now();g.drawImage(fr,0,0,W,H);if(LOG)renderOverlay(g,W,H,ts/1e6+OFF,false);tRend+=performance.now()-r0;
    const vf=new VideoFrame(cv,{timestamp:Math.max(0,Math.round(ts-tinUs)),duration:fr.duration||Math.round(1e6/fps)});enc.encode(vf,{keyFrame:nOut%gop===0});vf.close();nOut++;lastTs=ts}}finally{fr.close()}},error:e=>decErr=e});
  dec.configure(dcfg);
  /* Samples lesen */
@@ -2546,7 +2554,7 @@ async function doExport(){
   if(readDone&&!vq.length&&!aq.length){vdone=true;adone=true}
   if(!worked)await sleep(3);
   const now=performance.now();if(now-(doExport.lp||0)>200){doExport.lp=now;const f=clamp((lastTs-tinUs)/(toutUs-tinUs),0,1);$("prog").value=f;const el=(now-t0)/1000;
-   setSt("xSt",`${tx("Bild ")}${nOut} · ${Math.round(f*100)} % · ${(nOut/Math.max(el,.01)).toFixed(1)} fps${f>.02?" · "+tx("Verbleibend ca. ")+fmtMS(el/f-el):""}`);await sleep(0)}}
+   setSt("xSt",`${tx("Bild ")}${nOut} · ${Math.round(f*100)} % · ${(nOut/Math.max(el,.01)).toFixed(1)} fps · ${encInfo} · ${tx("Overlay")} ${(tRend/Math.max(nOut,1)).toFixed(1)} ms${f>.02?" · "+tx("Verbleibend ca. ")+fmtMS(el/f-el):""}`);await sleep(0)}}
  stopRead=true;await reader.catch(()=>{});
  if(XABORT){try{dec.close();enc.close()}catch(e){}if(ws)try{await ws.abort()}catch(e){}throw new Error("abort")}
  await dec.flush();if(decErr)throw decErr;await enc.flush();if(encErr)throw encErr;muxer.finalize();
