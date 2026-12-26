@@ -36,7 +36,7 @@ Blendet Werte aus dem Log in ein Fahrtvideo ein (getestet mit H.264-MP4, z. B. D
 
 1. Log und Video öffnen, mit „Losfahren = jetzt“ zeitlich synchronisieren. Hat die Kamera die Aufnahme in mehrere Dateien geteilt (meist bei ca. 4 GB), einfach alle Teile gleichzeitig auswählen oder hineinziehen – sie werden nach Dateinamen sortiert und wie ein Video behandelt.
 2. Anzeigen hinzufügen oder Vorlage laden: Tacho (Bogen/Zeiger), Zahlenwert, Balken, Verlauf-Graph, Route, Akku/Ladestand, Text. Werte lassen sich grün → rot einfärben (z. B. Ströme).
-3. Im Bild verschieben/skalieren, rechts Messwert, Skala, Farbe, Hintergrund einstellen. Zusätzlich verfügbar: Strecke, Energie, Ø- und aktueller Verbrauch (Wh/km), Uhrzeit.
+3. Im Bild verschieben/skalieren (einstellbares Raster von 0,5 bis 10 %, Anzeigen rasten am Raster und am Bildrand ein; Alt = frei), rechts Messwert, Skala, Farbe, Hintergrund einstellen. Zusätzlich verfügbar: Strecke, Energie, Ø- und aktueller Verbrauch (Wh/km), Uhrzeit.
 4. Bereich, Auflösung und Bitrate wählen und exportieren. Layout lässt sich als Datei speichern/laden.
 
 Hinweise: Export braucht Chrome oder Edge am Computer (WebCodecs). Alles läuft lokal; Video und Log werden nicht hochgeladen. Die Route wird als Linie ohne Kartenhintergrund gezeichnet. Enthält mp4box.js (BSD-3-Clause) und mp4-muxer (MIT).
