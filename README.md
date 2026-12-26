@@ -34,7 +34,7 @@ Danach taucht **Fardriver Log-Viewer** im Teilen-Menü anderer Apps auf: In Wort
 
 Blendet Werte aus dem Log in ein Fahrtvideo ein (getestet mit H.264-MP4, z. B. DJI Osmo Action 3) und erzeugt daraus eine neue MP4-Datei.
 
-1. Log und Video öffnen, mit „Losfahren = jetzt“ zeitlich synchronisieren.
+1. Log und Video öffnen, mit „Losfahren = jetzt“ zeitlich synchronisieren. Hat die Kamera die Aufnahme in mehrere Dateien geteilt (meist bei ca. 4 GB), einfach alle Teile gleichzeitig auswählen oder hineinziehen – sie werden nach Dateinamen sortiert und wie ein Video behandelt.
 2. Anzeigen hinzufügen oder Vorlage laden: Tacho (Bogen/Zeiger), Zahlenwert, Balken, Verlauf-Graph, Route, Akku/Ladestand, Text. Werte lassen sich grün → rot einfärben (z. B. Ströme).
 3. Im Bild verschieben/skalieren, rechts Messwert, Skala, Farbe, Hintergrund einstellen. Zusätzlich verfügbar: Strecke, Energie, Ø- und aktueller Verbrauch (Wh/km), Uhrzeit.
 4. Bereich, Auflösung und Bitrate wählen und exportieren. Layout lässt sich als Datei speichern/laden.
